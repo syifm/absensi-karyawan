@@ -1,0 +1,34 @@
+# Dependencies
+**/node_modules/
+**/*.tsbuildinfo
+
+# Environment variables
+**/.env
+**/.env.*
+!**/.env.example
+**/.env
+backend/uploads/
+
+# Build output
+**/dist/
+**/build/
+
+# Uploads and attendance photos
+backend/uploads/
+
+# Logs
+**/*.log
+npm-debug.log*
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+
+# AI coding assistant files
+backend/.agents/
+backend/.claude/
+backend/.windsurf/
+
+# Generated Prisma Client
+backend/src/generated/prisma/
