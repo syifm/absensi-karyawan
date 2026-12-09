@@ -14,6 +14,10 @@ function AdminDashboard() {
   const navigate = useNavigate();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [currentEmployeePage, setCurrentEmployeePage] = useState(1);
+  const [currentAttendancePage, setCurrentAttendancePage] = useState(1);
+
+  const itemsPerPage = 10;
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -40,7 +44,7 @@ function AdminDashboard() {
         setEmployees(employeeData);
         setNotClockedIn(attendanceData);
       } catch (err) {
-        setError(err.message || 'Terjadi kesalahan saat mengambil data');
+        setError(err.message || 'Terjadi kesalahan');
       } finally {
         setLoading(false);
       }
@@ -94,6 +98,7 @@ function AdminDashboard() {
 
         const data = await response.json();
         setEmployees(data);
+        setCurrentEmployeePage(1);
       } catch (err) {
         setError(err.message);
       }
@@ -105,6 +110,24 @@ function AdminDashboard() {
   const totalEmployees = employees.length;
   const totalNotClockedIn = notClockedIn.length;
   const totalPresent = totalEmployees - totalNotClockedIn;
+
+  const totalEmployeePages = Math.ceil(employees.length / itemsPerPage);
+
+  const employeeStartIndex = (currentEmployeePage - 1) * itemsPerPage;
+
+  const currentEmployees = employees.slice(
+    employeeStartIndex,
+    employeeStartIndex + itemsPerPage,
+  );
+
+  const totalAttendancePages = Math.ceil(notClockedIn.length / itemsPerPage);
+
+  const attendanceStartIndex = (currentAttendancePage - 1) * itemsPerPage;
+
+  const currentAttendances = notClockedIn.slice(
+    attendanceStartIndex,
+    attendanceStartIndex + itemsPerPage,
+  );
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -146,18 +169,20 @@ function AdminDashboard() {
                     <th className="px-4 py-3 text-center">No</th>
                     <th className="px-4 py-3 text-center">Nama Karyawan</th>
                     <th className="px-4 py-3 text-center">Divisi</th>
-                    <th className="px-4 py-3 text-center">Jabatan</th>
+                    <th className="px-4 py-3 text-center">Posisi</th>
                     <th className="px-4 py-3 text-center">Status</th>
                   </tr>
                 </thead>
 
                 <tbody>
-                  {notClockedIn.map((employee, index) => (
+                  {currentAttendances.map((employee, index) => (
                     <tr
                       key={employee.id}
                       className="border-b last:border-0 hover:bg-slate-50"
                     >
-                      <td className="px-4 py-3 text-center">{index + 1}</td>
+                      <td className="px-4 py-3 text-center">
+                        {attendanceStartIndex + index + 1}
+                      </td>
                       <td className="px-4 py-3 font-medium text-slate-800">
                         {employee.name}
                       </td>
@@ -168,7 +193,7 @@ function AdminDashboard() {
                         {employee.position}
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-medium text-orange-600">
+                        <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-medium text-red-600">
                           Belum Clock-in
                         </span>
                       </td>
@@ -178,19 +203,76 @@ function AdminDashboard() {
               </table>
             </div>
           )}
+          {/* Pagination Karyawan Belum Absen */}
+          {totalAttendancePages > 1 && (
+            <div className="mt-5 flex flex-col items-center justify-between gap-3 sm:flex-row">
+              <p className="text-sm text-slate-500">
+                Menampilkan {attendanceStartIndex + 1}–
+                {Math.min(
+                  attendanceStartIndex + itemsPerPage,
+                  notClockedIn.length,
+                )}{' '}
+                dari {notClockedIn.length} karyawan
+              </p>
+
+              <div className="flex items-center gap-2">
+                {/* Previous */}
+                <button
+                  onClick={() =>
+                    setCurrentAttendancePage((prev) => Math.max(prev - 1, 1))
+                  }
+                  disabled={currentAttendancePage === 1}
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300 text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  ‹
+                </button>
+
+                {/* Nomor Halaman */}
+                {Array.from(
+                  { length: totalAttendancePages },
+                  (_, index) => index + 1,
+                ).map((page) => (
+                  <button
+                    key={page}
+                    onClick={() => setCurrentAttendancePage(page)}
+                    className={`h-9 w-9 cursor-pointer rounded-lg border text-sm font-medium transition ${
+                      currentAttendancePage === page
+                        ? 'border-[#00075D] bg-[#00075D] text-white'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {page}
+                  </button>
+                ))}
+
+                {/* Next */}
+                <button
+                  onClick={() =>
+                    setCurrentAttendancePage((prev) =>
+                      Math.min(prev + 1, totalAttendancePages),
+                    )
+                  }
+                  disabled={currentAttendancePage === totalAttendancePages}
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300 text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  ›
+                </button>
+              </div>
+            </div>
+          )}
         </section>
-        {/* Daftar Seluruh Karyawan */}
+        {/* Daftar Karyawan */}
         <section className="mt-8 rounded-xl bg-white p-6 shadow">
           <div className="mb-5 flex items-center justify-between">
             <h3 className="text-lg font-bold text-slate-800">
-              Daftar Seluruh Karyawan
+              Daftar Karyawan
             </h3>
 
             <button
               onClick={() => navigate('/admin/employee/create')}
-              className="rounded-lg bg-[#00075D] px-5 py-2.5 font-medium text-white transition hover:bg-[#00054A]"
+              className="cursor-pointer rounded-lg bg-[#00075D] px-2 py-2 font-medium text-white transition hover:bg-[#00054A]"
             >
-              + Tambah Karyawan
+              + Tambah
             </button>
           </div>
 
@@ -208,7 +290,7 @@ function AdminDashboard() {
             <table className="w-full text-left text-sm">
               <thead className="border-b bg-slate-50 text-slate-600">
                 <tr>
-                  <th className="px-4 py-3 text-center">No.</th>
+                  <th className="px-4 py-3 text-center">No</th>
                   <th className="px-4 py-3 text-center">Nama Karyawan</th>
                   <th className="px-4 py-3 text-center">Email</th>
                   <th className="px-4 py-3 text-center">Divisi</th>
@@ -224,16 +306,18 @@ function AdminDashboard() {
                       colSpan="6"
                       className="px-4 py-8 text-center text-slate-500"
                     >
-                      Karyawan tidak ditemukan.
+                      Karyawan tidak ditemukan
                     </td>
                   </tr>
                 ) : (
-                  employees.map((employee, index) => (
+                  currentEmployees.map((employee, index) => (
                     <tr
                       key={employee.id}
                       className="border-b last:border-0 hover:bg-slate-50"
                     >
-                      <td className="px-4 py-3 text-center">{index + 1}</td>
+                      <td className="px-4 py-3 text-center">
+                        {employeeStartIndex + index + 1}
+                      </td>
                       <td className="px-4 py-3 font-medium text-slate-800">
                         {employee.name}
                       </td>
@@ -255,7 +339,7 @@ function AdminDashboard() {
                               onClick={() =>
                                 navigate(`/admin/employee/${employee.id}`)
                               }
-                              className="text-blue-600 transition hover:text-blue-800"
+                              className="cursor-pointer text-blue-600 transition hover:text-blue-800"
                             >
                               <Eye size={19} />
                             </button>
@@ -265,7 +349,7 @@ function AdminDashboard() {
                                 navigate(`/admin/employee/${employee.id}/edit`)
                               }
                               title="Edit"
-                              className="text-yellow-600 transition hover:text-yellow-800"
+                              className="cursor-pointer text-yellow-600 transition hover:text-yellow-800"
                             >
                               <Pencil size={18} />
                             </button>
@@ -276,7 +360,7 @@ function AdminDashboard() {
                                 setShowDeleteModal(true);
                               }}
                               title="Hapus"
-                              className="text-red-600 transition hover:text-red-800"
+                              className="cursor-pointer text-red-600 transition hover:text-red-800"
                             >
                               <Trash2 size={18} />
                             </button>
@@ -289,6 +373,60 @@ function AdminDashboard() {
               </tbody>
             </table>
           </div>
+          {/* Pagination Daftar Karyawan */}
+          {totalEmployeePages > 1 && (
+            <div className="mt-5 flex flex-col items-center justify-between gap-3 sm:flex-row">
+              <p className="text-sm text-slate-500">
+                Menampilkan {employeeStartIndex + 1}–
+                {Math.min(employeeStartIndex + itemsPerPage, employees.length)}{' '}
+                dari {employees.length} karyawan
+              </p>
+
+              <div className="flex items-center gap-2">
+                {/* Previous */}
+                <button
+                  onClick={() =>
+                    setCurrentEmployeePage((prev) => Math.max(prev - 1, 1))
+                  }
+                  disabled={currentEmployeePage === 1}
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300 text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  ‹
+                </button>
+
+                {/* Nomor Halaman */}
+                {Array.from(
+                  { length: totalEmployeePages },
+                  (_, index) => index + 1,
+                ).map((page) => (
+                  <button
+                    key={page}
+                    onClick={() => setCurrentEmployeePage(page)}
+                    className={`h-9 w-9 cursor-pointer rounded-lg border text-sm font-medium transition ${
+                      currentEmployeePage === page
+                        ? 'border-[#00075D] bg-[#00075D] text-white'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {page}
+                  </button>
+                ))}
+
+                {/* Next */}
+                <button
+                  onClick={() =>
+                    setCurrentEmployeePage((prev) =>
+                      Math.min(prev + 1, totalEmployeePages),
+                    )
+                  }
+                  disabled={currentEmployeePage === totalEmployeePages}
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300 text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  ›
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       </main>
       {showDeleteModal && (
@@ -303,11 +441,11 @@ function AdminDashboard() {
             </h2>
 
             <p className="mb-6 text-sm leading-relaxed text-slate-600">
-              Apakah kamu yakin ingin menghapus karyawan{' '}
+              Apakah Anda yakin ingin menghapus karyawan{' '}
               <span className="font-semibold text-slate-800">
                 {selectedEmployee?.name}
               </span>
-              ? Karyawan ini tidak akan muncul lagi dalam daftar aktif.
+              ? Karyawan ini tidak akan muncul lagi dalam daftar aktif
             </p>
 
             <div className="flex justify-end gap-3">
@@ -325,7 +463,7 @@ function AdminDashboard() {
                 onClick={handleDelete}
                 className="rounded-lg bg-red-600 px-5 py-2.5 font-medium text-white transition hover:bg-red-700"
               >
-                Ya, Hapus
+                Ya
               </button>
             </div>
           </div>

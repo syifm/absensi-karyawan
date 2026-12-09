@@ -16,12 +16,25 @@ const months = [
   { value: 12, label: 'Desember' },
 ];
 
+const API_URL = 'http://localhost:3000';
+
+const getPhotoUrl = (photoPath) => {
+  if (!photoPath) return null;
+
+  const fileName = photoPath.split(/[\\/]/).pop();
+
+  return `${API_URL}/uploads/attendance/${encodeURIComponent(fileName)}`;
+};
+
 function EmployeeDashboard() {
   const [user, setUser] = useState(null);
   const [attendance, setAttendance] = useState(null);
   const [monthlyAttendance, setMonthlyAttendance] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   const [availableYears, setAvailableYears] = useState([]);
   const [selectedYear, setSelectedYear] = useState('');
@@ -78,6 +91,16 @@ function EmployeeDashboard() {
     });
   };
 
+  useEffect(() => {
+    if (!modal.open) return;
+
+    const timer = setTimeout(() => {
+      closeModal();
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [modal.open]);
+
   const fetchTodayAttendance = async () => {
     const response = await fetch('http://localhost:3000/attendance/today', {
       credentials: 'include',
@@ -120,13 +143,12 @@ function EmployeeDashboard() {
 
     const data = await response.json();
 
-    setAvailableYears(data);
+    const years = [...new Set([new Date().getFullYear(), ...data])].sort(
+      (a, b) => b - a,
+    );
 
-    if (data.length > 0) {
-      setSelectedYear(data[0]);
-    } else {
-      setSelectedYear('');
-    }
+    setAvailableYears(years);
+    setSelectedYear(years[0]);
   };
 
   const fetchLatestAttendance = async () => {
@@ -416,6 +438,19 @@ function EmployeeDashboard() {
     }
   };
 
+  const totalPages = Math.ceil(attendanceHistory.length / itemsPerPage);
+
+  const startIndex = (currentPage - 1) * itemsPerPage;
+
+  const currentAttendances = attendanceHistory.slice(
+    startIndex,
+    startIndex + itemsPerPage,
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedYear, selectedMonth]);
+
   return (
     <div className="min-h-screen bg-slate-100">
       <header className="flex items-center justify-between bg-[#00075D] px-8 py-5 text-white shadow">
@@ -448,7 +483,7 @@ function EmployeeDashboard() {
                   <button
                     onClick={() => openCamera('clock-in')}
                     disabled={cameraOpen || submitting}
-                    className="rounded-xl bg-[#00075D] px-10 py-3 font-bold text-white transition hover:bg-[#00054A] disabled:opacity-50"
+                    className="cursor-pointer rounded-xl bg-[#00075D] px-4 py-2 font-bold text-white transition hover:bg-[#00054A] disabled:opacity-50"
                   >
                     CLOCK IN
                   </button>
@@ -459,7 +494,7 @@ function EmployeeDashboard() {
                   <button
                     onClick={() => openCamera('clock-out')}
                     disabled={cameraOpen || submitting}
-                    className="rounded-xl bg-[#00075D] px-10 py-3 font-bold text-white transition hover:bg-[#00054A] disabled:opacity-50"
+                    className="cursor-pointer rounded-xl bg-[#00075D] px-4 py-2 font-bold text-white transition hover:bg-[#00054A] disabled:opacity-50"
                   >
                     CLOCK OUT
                   </button>
@@ -467,7 +502,7 @@ function EmployeeDashboard() {
 
                 {/* Sudah Clock In dan Clock Out */}
                 {attendance?.clock_in && attendance?.clock_out && (
-                  <span className="inline-block rounded-full bg-green-100 px-8 py-3 font-bold text-green-700">
+                  <span className="inline-block rounded-full bg-green-100 px-4 py-2 font-bold text-green-700">
                     HADIR
                   </span>
                 )}
@@ -488,14 +523,14 @@ function EmployeeDashboard() {
               <div className="mt-4 flex flex-wrap justify-center gap-3">
                 <button
                   onClick={capturePhoto}
-                  className="rounded-lg bg-[#00075D] px-5 py-3 font-semibold text-white hover:bg-[#00054A]"
+                  className="cursor-pointer rounded-lg bg-[#00075D] px-4 py-2 font-semibold text-white hover:bg-[#00054A]"
                 >
                   Ambil Foto
                 </button>
 
                 <button
                   onClick={closeCamera}
-                  className="rounded-lg bg-slate-200 px-5 py-3 font-semibold text-slate-700"
+                  className="cursor-pointer rounded-lg bg-slate-200 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-300"
                 >
                   Tutup Kamera
                 </button>
@@ -516,19 +551,17 @@ function EmployeeDashboard() {
                 <button
                   onClick={retakePhoto}
                   disabled={submitting}
-                  className="rounded-lg bg-slate-200 px-5 py-3 font-semibold text-slate-700 disabled:opacity-50"
+                  className="cursor-pointer rounded-lg bg-slate-200 px-4 py-2 font-semibold text-slate-700 disabled:opacity-50 hover:bg-slate-300"
                 >
-                  Ambil Ulang
+                  Ulangi
                 </button>
 
                 <button
                   onClick={submitAttendance}
                   disabled={submitting}
-                  className="rounded-lg bg-green-600 px-5 py-3 font-semibold text-white disabled:opacity-50"
+                  className="cursor-pointer rounded-lg bg-green-600 px-4 py-2 font-semibold text-white disabled:opacity-50"
                 >
-                  {submitting
-                    ? 'Mengirim...'
-                    : `Kirim Foto & ${attendanceAction === 'clock-in' ? 'Clock In' : 'Clock Out'}`}
+                  {submitting ? 'Mengirim...' : `Kirim Foto`}
                 </button>
               </div>
             </div>
@@ -576,9 +609,6 @@ function EmployeeDashboard() {
               <h3 className="text-xl font-bold text-slate-800">
                 Riwayat Absensi
               </h3>
-              <p className="mt-1 text-sm text-slate-500">
-                Pilih periode untuk melihat riwayat absensi.
-              </p>
             </div>
 
             {/* Filter Periode */}
@@ -592,7 +622,6 @@ function EmployeeDashboard() {
                 <select
                   value={selectedYear}
                   onChange={handleYearChange}
-                  disabled={availableYears.length === 0}
                   className="w-full rounded-lg border border-slate-300 px-4 py-2.5 outline-none focus:border-[#00075D] disabled:bg-slate-100 sm:w-32"
                 >
                   {availableYears.length === 0 ? (
@@ -633,16 +662,13 @@ function EmployeeDashboard() {
             <table className="w-full min-w-[650px] text-sm">
               <thead className="bg-[#00075D] text-white">
                 <tr>
-                  <th className="px-6 py-4 text-left font-semibold">Tanggal</th>
-                  <th className="px-6 py-4 text-center font-semibold">
-                    Status
-                  </th>
-                  <th className="px-6 py-4 text-center font-semibold">
-                    Clock In
-                  </th>
-                  <th className="px-6 py-4 text-center font-semibold">
-                    Clock Out
-                  </th>
+                  <th className="px-4 py-3 text-center">No</th>
+                  <th className="px-4 py-3 text-center">Tanggal</th>
+                  <th className="px-4 py-3 text-center">Status</th>
+                  <th className="px-4 py-3 text-center">Clock-in</th>
+                  <th className="px-4 py-3 text-center">Clock-out</th>
+                  <th className="px-4 py-3 text-center">Foto Clock-in</th>
+                  <th className="px-4 py-3 text-center">Foto Clock-out</th>
                 </tr>
               </thead>
 
@@ -650,18 +676,22 @@ function EmployeeDashboard() {
                 {attendanceHistory.length === 0 ? (
                   <tr>
                     <td
-                      colSpan="4"
+                      colSpan="7"
                       className="px-6 py-10 text-center text-slate-500"
                     >
-                      Tidak Ada Data Absensi
+                      Belum terdapat riwayat absensi
                     </td>
                   </tr>
                 ) : (
-                  attendanceHistory.map((record) => (
+                  currentAttendances.map((record, index) => (
                     <tr
                       key={`${record.employee_id}-${record.date}`}
                       className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50"
                     >
+                      <td className="px-6 py-4 text-center text-slate-600">
+                        {startIndex + index + 1}
+                      </td>
+
                       <td className="px-6 py-4 text-left font-medium text-slate-700">
                         {formatDate(record.date)}
                       </td>
@@ -685,12 +715,92 @@ function EmployeeDashboard() {
                       <td className="px-6 py-4 text-center text-slate-600">
                         {formatTime(record.clock_out)}
                       </td>
+
+                      <td className="px-6 py-4 text-center">
+                        {record.clock_in_photo ? (
+                          <a
+                            href={getPhotoUrl(record.clock_in_photo)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-medium text-blue-600 hover:underline"
+                          >
+                            Lihat
+                          </a>
+                        ) : (
+                          <span className="text-slate-400">-</span>
+                        )}
+                      </td>
+
+                      <td className="px-6 py-4 text-center">
+                        {record.clock_out_photo ? (
+                          <a
+                            href={getPhotoUrl(record.clock_out_photo)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-medium text-blue-600 hover:underline"
+                          >
+                            Lihat
+                          </a>
+                        ) : (
+                          <span className="text-slate-400">-</span>
+                        )}
+                      </td>
                     </tr>
                   ))
                 )}
               </tbody>
             </table>
           </div>
+
+          {/* Pagination Riwayat Absensi */}
+          {totalPages > 1 && (
+            <div className="mt-5 flex flex-col items-center justify-between gap-3 sm:flex-row">
+              <p className="text-sm text-slate-500">
+                Menampilkan {startIndex + 1}–
+                {Math.min(startIndex + itemsPerPage, attendanceHistory.length)}{' '}
+                dari {attendanceHistory.length} data
+              </p>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.max(prev - 1, 1))
+                  }
+                  disabled={currentPage === 1}
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300 text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  ‹
+                </button>
+
+                {Array.from(
+                  { length: totalPages },
+                  (_, index) => index + 1,
+                ).map((page) => (
+                  <button
+                    key={page}
+                    onClick={() => setCurrentPage(page)}
+                    className={`h-9 w-9 cursor-pointer rounded-lg border text-sm font-medium transition ${
+                      currentPage === page
+                        ? 'border-[#00075D] bg-[#00075D] text-white'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {page}
+                  </button>
+                ))}
+
+                <button
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                  }
+                  disabled={currentPage === totalPages}
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300 text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  ›
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </main>
 
@@ -698,7 +808,6 @@ function EmployeeDashboard() {
       {modal.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
           <div className="w-full max-w-sm rounded-2xl bg-white p-7 text-center shadow-2xl">
-            {/* Icon */}
             <div
               className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${
                 modal.type === 'success'
@@ -739,20 +848,11 @@ function EmployeeDashboard() {
               )}
             </div>
 
-            {/* Judul dan pesan */}
             <h3 className="mt-5 text-xl font-bold text-slate-800">
               {modal.title}
             </h3>
 
             <p className="mt-2 text-sm text-slate-500">{modal.message}</p>
-
-            {/* Tombol tutup */}
-            <button
-              onClick={closeModal}
-              className="mt-6 w-full rounded-lg bg-[#00075D] py-3 font-semibold text-white transition hover:bg-[#00054A]"
-            >
-              Tutup
-            </button>
           </div>
         </div>
       )}

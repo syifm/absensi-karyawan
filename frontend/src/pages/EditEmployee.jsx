@@ -83,7 +83,7 @@ function EditEmployee() {
         <button
           onClick={() => navigate('/admin')}
           title="Kembali"
-          className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-white hover:text-[#00075D] hover:shadow-lg"
+          className="cursor-pointer flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-white hover:text-[#00075D] hover:shadow-lg"
         >
           <ArrowLeft size={22} />
         </button>
@@ -105,7 +105,7 @@ function EditEmployee() {
                 { name: 'name', label: 'Nama Lengkap' },
                 { name: 'email', label: 'Email' },
                 { name: 'division', label: 'Divisi' },
-                { name: 'position', label: 'Jabatan' },
+                { name: 'position', label: 'Posisi' },
               ].map((field) => (
                 <div key={field.name}>
                   <label className="mb-2 block text-sm font-medium text-slate-700">
@@ -127,14 +127,14 @@ function EditEmployee() {
             <button
               type="button"
               onClick={() => navigate('/admin')}
-              className="rounded-lg border border-slate-300 px-5 py-2.5 text-slate-600 transition hover:bg-slate-100"
+              className="cursor-pointer rounded-lg border border-slate-200 px-5 py-2.5 text-slate-600 transition hover:bg-slate-300"
             >
               Batal
             </button>
 
             <button
               type="submit"
-              className="rounded-lg bg-[#00075D] px-5 py-2.5 font-medium text-white transition hover:bg-[#00054A]"
+              className="cursor-pointer rounded-lg bg-[#00075D] px-5 py-2.5 font-medium text-white transition hover:bg-[#00054A]"
             >
               Simpan Perubahan
             </button>

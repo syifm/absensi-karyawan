@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 
@@ -12,6 +12,39 @@ function CreateEmployee() {
     division: '',
     position: '',
   });
+
+  const [modal, setModal] = useState({
+    open: false,
+    title: '',
+    message: '',
+  });
+
+  const showModal = (title, message) => {
+    setModal({
+      open: true,
+      title,
+      message,
+    });
+  };
+
+  const closeModal = () => {
+    setModal({
+      open: false,
+      title: '',
+      message: '',
+    });
+  };
+
+  useEffect(() => {
+    if (!modal.open) return;
+
+    const timer = setTimeout(() => {
+      closeModal();
+      navigate('/admin');
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [modal.open]);
 
   const API_URL = 'http://localhost:3000';
 
@@ -34,7 +67,10 @@ function CreateEmployee() {
         throw new Error(data.message || 'Gagal menambahkan karyawan');
       }
 
-      navigate('/admin');
+      showModal(
+        'Karyawan Berhasil Ditambahkan!',
+        'Data karyawan baru berhasil disimpan',
+      );
     } catch (error) {
       alert(error.message);
     }
@@ -46,7 +82,7 @@ function CreateEmployee() {
         <button
           onClick={() => navigate('/admin')}
           title="Kembali"
-          className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-white hover:text-[#00075D]"
+          className="cursor-pointer flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-white hover:text-[#00075D]"
         >
           <ArrowLeft size={22} />
         </button>
@@ -67,7 +103,7 @@ function CreateEmployee() {
                 { name: 'email', label: 'Email', type: 'email' },
                 { name: 'password', label: 'Password', type: 'password' },
                 { name: 'division', label: 'Divisi', type: 'text' },
-                { name: 'position', label: 'Jabatan', type: 'text' },
+                { name: 'position', label: 'Posisi', type: 'text' },
               ].map((field) => (
                 <div key={field.name}>
                   <label className="mb-2 block text-sm font-medium text-slate-700">
@@ -95,20 +131,50 @@ function CreateEmployee() {
             <button
               type="button"
               onClick={() => navigate('/admin')}
-              className="rounded-lg border border-slate-300 px-5 py-2.5 text-slate-600 transition hover:bg-slate-100"
+              className="cursor-pointer rounded-lg border-slate-300 bg-slate-200 px-5 py-2.5 text-slate-600 transition hover:bg-slate-300"
             >
               Batal
             </button>
 
             <button
               type="submit"
-              className="rounded-lg bg-[#00075D] px-5 py-2.5 font-medium text-white transition hover:bg-[#00054A]"
+              className="cursor-pointer rounded-lg bg-[#00075D] px-5 py-2.5 font-medium text-white transition hover:bg-[#00054A] "
             >
               Simpan Karyawan
             </button>
           </div>
         </form>
       </main>
+      {/* Custom Modal */}
+      {modal.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-7 text-center shadow-2xl">
+            {/* Icon Success */}
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-9 w-9"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M5 13l4 4L19 7"
+                />
+              </svg>
+            </div>
+
+            <h3 className="mt-5 text-xl font-bold text-slate-800">
+              {modal.title}
+            </h3>
+
+            <p className="mt-2 text-sm text-slate-500">{modal.message}</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
