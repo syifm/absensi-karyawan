@@ -1,4 +1,4 @@
-# Web Absensi Karyawan untuk WFH
+# Web Absensi Karyawan WFH
 
 Aplikasi web untuk mengelola kehadiran karyawan yang bekerja secara *Work From Home (WFH)*.
 
